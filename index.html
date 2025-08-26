@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Blind-Spot Diagnostic • Participant</title>
+<meta name="theme-color" content="#06080f" />
+<style>
+  :root{
+    --bg:#06080f; --bg2:#0a0f1a; --card:#0d1324; --ink:#e9eeff; --muted:#9aa3b6;
+    --a:#7c9cff; --b:#2af5ff; --ok:#34d399; --warn:#fbbf24; --err:#f87171;
+    --ring:0 0 36px rgba(124,156,255,.22), 0 0 12px rgba(42,245,255,.18);
+    --r:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; color:var(--ink); font-family: system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+    background:
+      radial-gradient(1200px 600px at 80% -20%, rgba(124,156,255,.08), transparent 60%),
+      radial-gradient(900px 500px at 10% 110%, rgba(42,245,255,.06), transparent 55%),
+      linear-gradient(180deg, var(--bg), var(--bg2));
+    overflow-x:hidden;
+  }
+  /* hologrid bg */
+  .gridbg:before,.gridbg:after{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:-2;
+    background:
+      linear-gradient(transparent 24px, rgba(124,156,255,.07) 25px) 0 0/100% 25px,
+      linear-gradient(90deg, transparent 24px, rgba(42,245,255,.05) 25px) 0 0/25px 100%;
+    mask-image: radial-gradient(1200px 700px at 50% 20%, black, transparent 80%);
+    animation:gridFloat 28s linear infinite;
+  }
+  .gridbg:after{filter:blur(.7px) brightness(1.2); opacity:.45; animation-direction:reverse}
+  @keyframes gridFloat{0%{transform:translateY(0)}100%{transform:translateY(25px)}}
+
+  header{position:sticky; top:0; z-index:40; backdrop-filter: blur(10px);
+    background:linear-gradient(180deg, rgba(6,8,15,.9), rgba(6,8,15,.55));
+    border-bottom:1px solid rgba(124,156,255,.12)
+  }
+  .nav{max-width:1100px; margin:0 auto; padding:.75rem 1rem; display:flex; align-items:center; gap:.75rem}
+  .brand{display:flex; gap:.6rem; align-items:center; font-weight:700}
+  .mark{width:28px; height:28px; border-radius:8px; background:conic-gradient(from 0turn, var(--a), var(--b), var(--a)); box-shadow:var(--ring)}
+  .nav a{color:var(--muted); text-decoration:none; padding:.45rem .7rem; border-radius:12px}
+  .nav a:hover{color:var(--ink); background:rgba(124,156,255,.1)}
+  .sp{flex:1}
+  .cta{background:linear-gradient(90deg, var(--a), var(--b)); color:#00121a; font-weight:700; text-decoration:none; padding:.6rem .9rem; border-radius:12px; box-shadow:var(--ring)}
+
+  section{max-width:1100px; margin:0 auto; padding:2rem 1rem}
+  .hero{display:grid; gap:1rem; padding:2rem 1rem 1rem}
+  .chip{display:inline-flex; align-items:center; gap:.4rem; padding:.25rem .6rem; border-radius:999px; color:#00121a; background:linear-gradient(90deg, var(--a), var(--b)); box-shadow:var(--ring)}
+  .glitch{position:relative; display:inline-block}
+  .glitch:before,.glitch:after{content:attr(data-text); position:absolute; inset:0; mix-blend-mode:screen; filter:blur(.6px)}
+  .glitch:before{transform:translate(.9px,-.7px); color:rgba(124,156,255,.85)}
+  .glitch:after{transform:translate(-1px,.8px); color:rgba(42,245,255,.75)}
+  h1{margin:.25rem 0; font-size:clamp(1.7rem, 4.5vw, 2.8rem); letter-spacing:.3px; text-shadow: 0 0 20px rgba(124,156,255,.25)}
+  p.m{color:var(--muted)}
+  .cards{display:grid; gap:1rem; grid-template-columns:1fr}
+  @media(min-width:760px){ .cards{grid-template-columns:repeat(2,1fr)} }
+  .card{background:linear-gradient(180deg, rgba(13,19,36,.78), rgba(13,19,36,.55)); border:1px solid rgba(124,156,255,.14); border-radius:var(--r); padding:1rem; box-shadow:var(--ring)}
+  .btn{display:inline-flex; align-items:center; gap:.45rem; padding:.6rem .85rem; border-radius:12px; color:var(--ink); background:rgba(124,156,255,.12); border:1px solid rgba(124,156,255,.18); text-decoration:none}
+  .btn:hover{background:rgba(124,156,255,.18)}
+  .btn.p{background:linear-gradient(90deg, var(--a), var(--b)); color:#00121a; border:0}
+  .muted{color:var(--muted)}
+
+  /* inputs */
+  .row{display:flex; gap:.5rem; flex-wrap:wrap; margin:.6rem 0}
+  input[type=number], input[type=text]{
+    background:#0d152b; color:var(--ink); border:1px solid rgba(124,156,255,.25); border-radius:12px; padding:.6rem .7rem
+  }
+
+  /* timeline */
+  .timeline{border-left:2px solid rgba(124,156,255,.2); margin:1.2rem 0; padding-left:1rem}
+  .timeline .t{margin:0 0 1rem; position:relative}
+  .timeline .t:before{content:""; position:absolute; left:-10px; top:.2rem; width:12px; height:12px; border-radius:50%; background:linear-gradient(90deg, var(--a), var(--b)); box-shadow:var(--ring)}
+
+  /* rubric */
+  details{background:rgba(124,156,255,.07); border:1px solid rgba(124,156,255,.14); border-radius:12px; padding:.8rem 1rem; margin:.7rem 0}
+  summary{cursor:pointer; font-weight:700}
+  .rubric .q{display:grid; gap:.3rem; margin:.5rem 0}
+  .rubric label{display:flex; gap:.5rem; align-items:flex-start}
+  textarea{width:100%; min-height:110px; background:#0d152b; color:var(--ink); border:1px solid rgba(124,156,255,.25); border-radius:10px; padding:.6rem .7rem}
+
+  /* live session */
+  .timer{display:grid; gap:.6rem}
+  .rowt{display:grid; grid-template-columns: 32px 1fr auto; gap:.6rem; align-items:center; background:rgba(124,156,255,.08); border:1px solid rgba(124,156,255,.14); padding:.6rem; border-radius:12px}
+  .led{width:12px; height:12px; border-radius:50%; background:#324060; box-shadow:0 0 0 2px rgba(124,156,255,.12) inset}
+  .led.run{background:var(--ok); box-shadow:0 0 8px var(--ok)}
+  .progress{height:8px; background:rgba(124,156,255,.12); border-radius:10px; overflow:hidden}
+  .bar{height:100%; width:0%; background:linear-gradient(90deg, var(--a), var(--b))}
+  .pill{display:inline-block; font-size:.85rem; padding:.25rem .6rem; border:1px solid rgba(124,156,255,.2); border-radius:999px; background:rgba(124,156,255,.08); color:var(--muted)}
+  .queue .item{display:flex; align-items:center; gap:.6rem; background:rgba(124,156,255,.07); border:1px solid rgba(124,156,255,.12); padding:.5rem .6rem; border-radius:10px; margin:.3rem 0}
+  .queue .now{border-color:rgba(60,220,180,.5); box-shadow:0 0 12px rgba(60,220,180,.2)}
+
+  /* word wall */
+  .wall{position:relative; min-height:220px; background:rgba(124,156,255,.06); border:1px solid rgba(124,156,255,.12); border-radius:16px; overflow:hidden}
+  .bubble{position:absolute; padding:.25rem .5rem; border-radius:999px; white-space:nowrap; font-weight:600; filter:drop-shadow(0 6px 14px rgba(20,200,220,.25))}
+  @keyframes floaty{0%{transform:translateY(0)}50%{transform:translateY(-14px)}100%{transform:translateY(0)}}
+
+  /* print */
+  @media print{
+    header,.no-print{display:none !important}
+    body{background:#fff; color:#111}
+    section{max-width:100%; padding:0}
+    .print-sheet{padding:1.2cm}
+    details{border:1px solid #999}
+    textarea{color:#000; background:#fff; border:1px solid #777}
+  }
+</style>
+</head>
+<body class="gridbg">
+<header>
+  <nav class="nav" aria-label="Primary">
+    <div class="brand"><div class="mark" aria-hidden="true"></div> <span>Blind-Spot Diagnostic</span></div>
+    <a href="#overview">Overview</a>
+    <a href="#paper">Paper</a>
+    <a href="#rubric">Rubric</a>
+    <a href="#session">Session</a>
+    <span class="sp"></span>
+    <a class="cta" href="#rubric">Start</a>
+  </nav>
+</header>
+
+<section class="hero" id="overview">
+  <div class="chip">Participant</div>
+  <h1><span class="glitch" data-text="Critical Research Review">Critical Research Review</span></h1>
+  <p class="m">Critique an anonymized paper using the rubric. Share in your group. After reveal, reflect on how anonymity changed judgment.</p>
+  <div class="cards">
+    <div class="card">
+      <h3>What you will do</h3>
+      <ul class="m">
+        <li>Use the rubric while reading</li>
+        <li>Discuss in your paper-number group</li>
+        <li>Share a concise critique</li>
+        <li>Toggle author reveal to unlock reflection</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Session structure</h3>
+      <div class="timeline" id="timeline"></div>
+    </div>
+  </div>
+</section>
+
+<section id="paper">
+  <h2>Your paper number</h2>
+  <div class="card">
+    <p class="m">Enter your lottery number, then join your matching group.</p>
+    <div class="row">
+      <input id="lottery" type="number" min="1" max="10" placeholder="Enter 1 to 10" />
+      <button class="btn" id="showPaper">Show</button>
+    </div>
+    <div id="paperCard"></div>
+  </div>
+</section>
+
+<section id="rubric">
+  <h2>Diagnostic rubric</h2>
+  <div class="card">
+    <div class="no-print" style="display:flex; gap:.6rem; flex-wrap:wrap; margin-bottom:.6rem">
+      <button class="btn" id="saveRubric">Save notes</button>
+      <button class="btn" id="clearRubric">Clear</button>
+      <button class="btn" id="printRubric">Print or Save PDF</button>
+      <button class="btn" id="exportTxt">Export .txt</button>
+    </div>
+    <div class="rubric" id="rubricBox"></div>
+  </div>
+</section>
+
+<section id="session">
+  <h2>Live session tools</h2>
+  <div class="cards">
+    <div class="card">
+      <h3>Sequenced timers</h3>
+      <p class="m">Adjust mins, then Start. Bars auto-advance through all five steps.</p>
+      <div class="timer" id="timerWrap"></div>
+      <div class="row">
+        <button class="btn p" id="start">Start</button>
+        <button class="btn" id="pause">Pause</button>
+        <button class="btn" id="reset">Reset</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Speaker queue</h3>
+      <div class="row">
+        <input id="qname" type="text" placeholder="Add speaker name" />
+        <button class="btn" id="qadd">Add</button>
+        <button class="btn" id="qclear">Clear</button>
+      </div>
+      <div class="queue" id="queue"></div>
+      <div class="row">
+        <button class="btn" id="qnext">Next</button>
+        <span class="pill" id="talkClock">00:00</span>
+        <button class="btn" id="qstop">Stop</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Author reveal</h3>
+      <p class="m">Keep this off until the reveal. Turning it on unlocks reflection prompts.</p>
+      <div class="row">
+        <label class="pill"><input type="checkbox" id="revealToggle" /> Reveal authors now</label>
+      </div>
+      <details id="reflectBlock" style="margin-top:1rem" open="false">
+        <summary><strong>Post-reveal reflection prompts</strong></summary>
+        <ul class="m" id="reflectPrompts"></ul>
+      </details>
+    </div>
+  </div>
+
+  <h3 style="margin-top:1.2rem">Word wall</h3>
+  <p class="m">Top words from rubric notes and quick takes. Short, specific lines work best.</p>
+  <div class="row">
+    <input id="quickWord" type="text" placeholder="Add a quick take..." />
+    <button class="btn" id="addQuick">Add</button>
+    <button class="btn" id="seedDemo">Demo fill</button>
+    <button class="btn" id="clearWall">Clear</button>
+  </div>
+  <div class="wall" id="wall" aria-live="polite"></div>
+</section>
+
+<footer>
+  <section>
+    <p class="m">All inputs stay on your device. You can save or print your notes anytime.</p>
+  </section>
+</footer>
+
+<script>
+/* ===== Participant-facing data ===== */
+const DATA = {
+  timeline: [
+    { title:"Opening framing", time:"~5 min" },
+    { title:"Mini group discussions", time:"~20–25 min" },
+    { title:"Group presentations", time:"~15–20 min" },
+    { title:"Author reveal", time:"~10 min" },
+    { title:"Reflection and closing", time:"~10–15 min" }
+  ],
+  flow: [
+    {k:"s1", name:"Opening framing", mins:5, hint:"Purpose and ethos"},
+    {k:"s2", name:"Mini group discussions", mins:22, hint:"Grouped by paper number"},
+    {k:"s3", name:"Group presentations", mins:18, hint:"Strengths, blind spots, disagreements"},
+    {k:"s4", name:"Author reveal", mins:10, hint:"Names after critiques"},
+    {k:"s5", name:"Reflection and closing", mins:12, hint:"How did anonymity shape critique?"}
+  ],
+  rubric: [
+    { title:"Section 1: Research Question & Framing", checks:[
+      "Is the research question clearly stated or implied?",
+      "What assumptions does the framing carry about law, society, or knowledge?",
+      "Does it naturalize concepts without defining or questioning them?"
+    ], cues:[
+      "Which contexts are treated as relevant?",
+      "What is not framed as a legal problem?",
+      "Does the framing invite multiple perspectives?"
+    ]},
+    { title:"Section 2: Methodology & Evidentiary Logic", checks:[
+      "Is the method explicit?",
+      "Is there a match between question and method?",
+      "Are other methods ignored without justification?"
+    ], cues:[
+      "Authority, logic, data, or narrative?",
+      "Triangulated or narrow evidence base?",
+      "How are ambiguities handled?"
+    ]},
+    { title:"Section 3: Epistemic Assumptions & Standpoint", checks:[
+      "Are certain disciplines privileged?",
+      "Is positionality acknowledged?",
+      "Are non-Western knowledge systems engaged?"
+    ], cues:[
+      "Only Global North sources?",
+      "Are lived experience and local contexts missing?",
+      "Who is included in the author’s we?"
+    ]},
+    { title:"Section 4: Inclusion, Exclusion, and Silences", checks:[
+      "Missing communities, perspectives, or jurisdictions?",
+      "Gender, caste, race, class addressed or assumed irrelevant?",
+      "Does the paper speak for others?"
+    ], cues:[
+      "Which data or voices are missing and why?",
+      "Are scope limits marked?",
+      "Is there flattening of complex realities?"
+    ]},
+    { title:"Section 5: Normative Direction & Politics of Knowledge", checks:[
+      "What is the paper trying to achieve?",
+      "Are the stakes clear?",
+      "Are political or institutional commitments acknowledged?"
+    ], cues:[
+      "Who benefits from this knowledge?",
+      "Reinforcing or critiquing dominant structures?",
+      "Welcomed in decolonial spaces?"
+    ]},
+    { title:"Section 6: Overall Reflections", checks:[
+      "What surprised or impressed you?",
+      "What did you struggle with?",
+      "Which blind spot felt most important?"
+    ], cues:[
+      "If revising, what would you change?",
+      "What does the paper assume about the reader?"
+    ]}
+  ],
+  reflectPrompts: [
+    "Did knowing the author afterward change your judgment?",
+    "Did you hold back criticism because you assumed the author might be well-known?",
+    "How can this practice help us be more rigorous and less deferential?",
+    "What might a decolonial reading practice look like in light of this?"
+  ]
+};
+
+/* ===== Helpers ===== */
+const qs = s=>document.querySelector(s), qsa=s=>Array.from(document.querySelectorAll(s));
+const save = (k,v)=>localStorage.setItem(k, JSON.stringify(v));
+const read = (k,f)=>{try{const v=JSON.parse(localStorage.getItem(k)); return v ?? f}catch{return f}};
+function toMMSS(sec){const m=String(Math.floor(sec/60)).padStart(2,'0'); const s=String(sec%60).padStart(2,'0'); return `${m}:${s}`}
+
+/* ===== Timeline ===== */
+const timeline = qs('#timeline');
+DATA.timeline.forEach(t=>{
+  const el = document.createElement('div'); el.className='t';
+  el.innerHTML = `<strong>${t.title}</strong><div class="muted">${t.time}</div>`;
+  timeline.appendChild(el);
+});
+
+/* ===== Lottery ===== */
+qs('#showPaper').addEventListener('click', ()=>{
+  const n = parseInt(qs('#lottery').value,10);
+  const box = qs('#paperCard');
+  if(!n || n<1 || n>10){ box.innerHTML = `<p class="m">Enter a number from 1 to 10.</p>`; return; }
+  box.innerHTML = `
+    <div class="card">
+      <h3>Paper ${n}</h3>
+      <p class="m">Join the Paper ${n} group. Use the rubric below. Author names are revealed only after presentations.</p>
+      <div class="row"><a class="btn p" href="#rubric">Open rubric</a></div>
+    </div>
+  `;
+});
+
+/* ===== Rubric ===== */
+const rubricBox = qs('#rubricBox');
+DATA.rubric.forEach((s,idx)=>{
+  const det = document.createElement('details'); if(idx===0) det.open = true;
+  det.innerHTML = `
+    <summary>${s.title}</summary>
+    <div class="q">
+      ${s.checks.map(c=> `<label><input type="checkbox" data-r="${idx}" /> <span>${c}</span></label>`).join('')}
+    </div>
+    <div class="q muted">Cues:
+      <ul>${s.cues.map(x=> `<li>${x}</li>`).join('')}</ul>
+    </div>
+    <div class="q"><textarea placeholder="Your notes..." data-notes="${idx}"></textarea></div>
+  `;
+  rubricBox.appendChild(det);
+});
+function saveRubric(){
+  const state = {
+    checks: qsa('input[type=checkbox][data-r]').map(el=> el.checked ? 1 : 0),
+    notes: qsa('textarea[data-notes]').map(el=> el.value)
+  }; save('diagRubric', state); renderWallFromNotes();
+}
+function loadRubric(){
+  const st = read('diagRubric', null); if(!st) return;
+  qsa('input[type=checkbox][data-r]').forEach((el,i)=> el.checked = !!st.checks[i]);
+  qsa('textarea[data-notes]').forEach((el,i)=> el.value = st.notes[i] ?? '');
+  renderWallFromNotes();
+}
+qs('#saveRubric').addEventListener('click', ()=>{ saveRubric(); alert('Saved to this device.'); });
+qs('#clearRubric').addEventListener('click', ()=>{
+  if(!confirm('Clear all rubric notes stored on this device?')) return;
+  localStorage.removeItem('diagRubric'); qsa('input[type=checkbox][data-r]').forEach(el=> el.checked=false); qsa('textarea[data-notes]').forEach(el=> el.value=''); renderWall();
+});
+qs('#printRubric').addEventListener('click', ()=> window.print());
+qs('#exportTxt').addEventListener('click', ()=>{
+  const st = read('diagRubric', {notes:[]});
+  const body = DATA.rubric.map((s,i)=> `== ${s.title}\n${st.notes?.[i]||''}`).join('\n\n');
+  const blob = new Blob([`Blind-Spot Diagnostic Notes\n\n${body}`], {type:'text/plain'});
+  const url = URL.createObjectURL(blob); const a=document.createElement('a');
+  a.href=url; a.download='blind_spot_diagnostic_notes.txt'; a.click(); setTimeout(()=>URL.revokeObjectURL(url), 500);
+});
+loadRubric();
+
+/* ===== Timers ===== */
+const wrap = qs('#timerWrap');
+DATA.flow.forEach((r,i)=>{
+  const row = document.createElement('div');
+  row.className = 'rowt';
+  row.innerHTML = `
+    <div class="led" id="led_${i}"></div>
+    <div>
+      <div style="display:flex; justify-content:space-between; gap:.6rem; flex-wrap:wrap">
+        <strong>${r.name}</strong>
+        <span class="muted">${r.hint}</span>
+      </div>
+      <div class="progress"><div class="bar" id="bar_${i}"></div></div>
+    </div>
+    <div><input type="number" id="min_${i}" min="1" value="${r.mins}" /> min</div>
+  `;
+  wrap.appendChild(row);
+});
+let idx=-1, remain=0, running=false, tickRef=null;
+function setPct(i,p){ qs('#bar_'+i).style.width = p+'%'; }
+function nextSeg(){
+  idx++; if(idx>=DATA.flow.length){ running=false; clearInterval(tickRef); return; }
+  qsa('.led').forEach(l=>l.classList.remove('run')); qs('#led_'+idx).classList.add('run');
+  const mins = parseInt(qs('#min_'+idx).value,10) || 1; remain = mins*60;
+}
+function tick(){
+  if(!running) return;
+  if(remain<=0){ nextSeg(); return; }
+  const mins = parseInt(qs('#min_'+idx).value,10)||1;
+  const elapsed = mins*60 - remain;
+  const pct = Math.min(100, Math.floor(elapsed/(mins*60)*100));
+  setPct(idx, pct); remain--;
+}
+qs('#start').addEventListener('click', ()=>{
+  if(!running){ running=true; if(idx<0 || idx>=DATA.flow.length){ idx=-1; nextSeg(); } tickRef = setInterval(tick, 1000); }
+});
+qs('#pause').addEventListener('click', ()=>{ running=false; clearInterval(tickRef); });
+qs('#reset').addEventListener('click', ()=>{
+  running=false; clearInterval(tickRef); idx=-1; qsa('.bar').forEach(b=>b.style.width='0%'); qsa('.led').forEach(l=>l.classList.remove('run'));
+});
+
+/* ===== Speaker queue ===== */
+const qname = qs('#qname'), queueEl = qs('#queue'), clock = qs('#talkClock');
+let q = read('diagQueue', []), now = null, talkTimer=null, talkSec=0;
+function drawQ(){
+  queueEl.innerHTML = q.map((n,i)=> `<div class="item ${i===0 && now===n?'now':''}"><span>${i+1}.</span><strong>${n}</strong></div>`).join('') || `<p class="m">Queue empty.</p>`;
+  save('diagQueue', q);
+}
+qs('#qadd').addEventListener('click', ()=>{ const n=qname.value.trim(); if(!n) return; q.push(n); qname.value=''; drawQ(); });
+qs('#qclear').addEventListener('click', ()=>{ if(!confirm('Clear queue?')) return; q=[]; now=null; stopTalk(); drawQ(); });
+function stopTalk(){ clearInterval(talkTimer); talkSec=0; clock.textContent='00:00'; }
+qs('#qnext').addEventListener('click', ()=>{
+  if(q.length===0){ now=null; drawQ(); return; }
+  now = q.shift(); drawQ(); stopTalk(); talkTimer=setInterval(()=>{ talkSec++; clock.textContent=toMMSS(talkSec); },1000);
+});
+qs('#qstop').addEventListener('click', ()=> stopTalk());
+drawQ();
+
+/* ===== Reveal toggle + reflection ===== */
+const reflectPrompts = qs('#reflectPrompts'), revealToggle = qs('#revealToggle'), reflectBlock = qs('#reflectBlock');
+const RP = DATA.reflectPrompts.map(x=> `<li>${x}</li>`).join('');
+revealToggle.addEventListener('change', ()=>{
+  reflectBlock.open = revealToggle.checked;
+  reflectPrompts.innerHTML = revealToggle.checked ? RP : '';
+});
+
+/* ===== Word wall ===== */
+const wall = qs('#wall');
+function wordsFrom(text){ return text.toLowerCase().replace(/[^a-z0-9\s]/g,'').split(/\s+/).filter(w=>w && w.length>2); }
+function addToFreq(words){
+  const freq = read('diagFreq', {}); words.forEach(w=>freq[w]=(freq[w]||0)+1); save('diagFreq', freq);
+}
+function renderWall(){
+  wall.innerHTML='';
+  const freq = read('diagFreq', {}); const entries = Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,30);
+  const W = wall.clientWidth, H = 220;
+  entries.forEach(([w,c])=>{
+    const span = document.createElement('span'); span.className='bubble';
+    const size = 12 + Math.min(28, c*3);
+    span.style.fontSize = size+'px';
+    span.style.left = Math.floor(Math.random()*(W-80))+'px';
+    span.style.top = Math.floor(Math.random()*(H-40))+'px';
+    span.style.animation = `floaty ${6+Math.random()*6}s ease-in-out ${Math.random()}s infinite`;
+    span.style.background = `linear-gradient(90deg, rgba(124,156,255,${.12+c*.02}), rgba(42,245,255,${.10+c*.02}))`;
+    span.style.border = '1px solid rgba(124,156,255,.25)';
+    span.textContent = w; wall.appendChild(span);
+  });
+}
+function renderWallFromNotes(){
+  localStorage.removeItem('diagFreq');
+  const st = read('diagRubric', {notes:[]});
+  (st.notes||[]).forEach(n=> addToFreq(wordsFrom(n||'')));
+  renderWall();
+}
+window.addEventListener('resize', renderWall);
+qs('#addQuick').addEventListener('click', ()=>{
+  const v = qs('#quickWord').value.trim(); if(!v) return;
+  addToFreq(wordsFrom(v)); qs('#quickWord').value=''; renderWall();
+});
+qs('#seedDemo').addEventListener('click', ()=>{
+  ["method fit question","silences in dataset","positionality noted","local voices missing","triangulate evidence"].forEach(s=> addToFreq(wordsFrom(s)));
+  renderWall();
+});
+qs('#clearWall').addEventListener('click', ()=>{ if(!confirm('Clear word wall?')) return; localStorage.removeItem('diagFreq'); renderWall(); });
+renderWallFromNotes();
+</script>
+</body>
+</html>
